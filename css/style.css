@@ -1,0 +1,997 @@
+/* ==========================================================================
+   绿野回廊 V7 · 4K 写实法式沙龙 · 精准纸张容器系统 · 10 间独立切页动效
+   ========================================================================== */
+:root {
+  --font-mincho: "Hiragino Mincho ProN", "Yu Mincho", "Shippori Mincho", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --font-italic: "Baskerville", "Georgia", "Times New Roman", serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-scale: 1;
+
+  --ink-deep: #142a1d;
+  --ink-mid: #2f4c39;
+  --ink-soft: #567360;
+  --desk-bg: #d4e1d1;
+  --desk-rim: #b8cbb6;
+  --panel-cream: rgba(248, 251, 245, 0.94);
+  --panel-soft: rgba(242, 247, 238, 0.88);
+  --forest-accent: #245137;
+  --gold: #b8974f;
+  --gold-glow: rgba(196, 166, 94, 0.44);
+  --hairline: rgba(26, 54, 36, 0.16);
+  --hairline-gold: rgba(184, 151, 79, 0.46);
+  --shadow-desk: 0 18px 42px rgba(14, 34, 21, 0.18);
+  --shadow-card: 0 10px 26px rgba(14, 34, 21, 0.14);
+}
+
+body.theme-night {
+  --ink-deep: #ebf5ed;
+  --ink-mid: #bfd6c5;
+  --ink-soft: #90ae9a;
+  --desk-bg: #0c1b13;
+  --desk-rim: #07120c;
+  --panel-cream: rgba(18, 36, 26, 0.93);
+  --panel-soft: rgba(24, 46, 34, 0.89);
+  --forest-accent: #78b48c;
+  --hairline: rgba(184, 224, 196, 0.18);
+  --hairline-gold: rgba(216, 188, 118, 0.48);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100vw; height: 100vh; overflow: hidden;
+  font-family: var(--font-mincho);
+  font-size: calc(14px * var(--font-scale));
+  color: var(--ink-deep); background: var(--desk-bg);
+  -webkit-font-smoothing: antialiased; user-select: none;
+}
+input, textarea, select { font-family: var(--font-mincho); user-select: text; }
+
+@media (hover: hover) and (pointer: fine) {
+  html, body, *, *::before, *::after { cursor: none !important; }
+}
+
+/* ==========================================================================
+   Background Desk + Hazy Rain Mist + Native WebGL Rain
+   ========================================================================== */
+#bg-backdrop {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(235, 246, 228, 0.82), transparent 52%),
+    radial-gradient(circle at 82% 82%, rgba(164, 198, 166, 0.56), transparent 58%),
+    linear-gradient(150deg, #d7e5d4 0%, #c4d8c2 52%, #b3cab4 100%);
+}
+body.theme-night #bg-backdrop {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(40, 78, 54, 0.58), transparent 55%),
+    linear-gradient(155deg, #0c1a12 0%, #13271c 54%, #09140e 100%);
+}
+#bg-photo {
+  position: fixed; inset: -16px; z-index: 0;
+  background-size: cover; background-position: center;
+  opacity: 0.22; transform: scale(1.03);
+  transition: opacity 0.6s ease, filter 0.6s ease; pointer-events: none;
+}
+body.theme-night #bg-photo { opacity: 0.18; filter: brightness(0.52) saturate(0.85); }
+#rain-mist-veil {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(238, 248, 238, 0.32) 0%, rgba(218, 234, 220, 0.05) 48%, rgba(192, 214, 196, 0.28) 100%);
+}
+body.theme-night #rain-mist-veil {
+  background: linear-gradient(180deg, rgba(10, 26, 18, 0.48) 0%, rgba(20, 44, 30, 0.12) 48%, rgba(8, 20, 14, 0.54) 100%);
+}
+#webgl-rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; }
+
+/* ==========================================================================
+   5-LAYER DEPTH PARALLAX OPENING CEREMONY
+   ========================================================================== */
+#splash-screen {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #0d1d14;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#splash-screen.splash-hide { opacity: 0; pointer-events: none; }
+#splash-screen.splash-hide .sp-layer-far  { transform: scale(1.12); opacity: 0; }
+#splash-screen.splash-hide .sp-layer-mid  { transform: scale(1.22) translateY(-28px); opacity: 0; }
+#splash-screen.splash-hide .sp-layer-fore { transform: scale(1.32) translateY(24px); opacity: 0; }
+.sp-layer {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease; pointer-events: none;
+}
+.sp-bg-img {
+  width: 108%; height: 108%; object-fit: cover; opacity: 0.46;
+  filter: brightness(0.62) saturate(0.95);
+  animation: kenBurns 18s ease-in-out infinite alternate;
+}
+@keyframes kenBurns { from { transform: scale(1.0); } to { transform: scale(1.08); } }
+.sp-collage-wrap { position: relative; width: min(820px, 86vw); height: min(500px, 74vh); }
+.sp-art { position: absolute; object-fit: contain; filter: drop-shadow(0 18px 36px rgba(0,0,0,0.45)); }
+.sp-postcard { width: 420px; left: 50%; top: 50%; transform: translate(-52%, -52%) rotate(-3deg); opacity: 0.96; }
+.sp-env      { width: 280px; right: 3%; bottom: 5%; transform: rotate(7deg); animation: floatGentle 5s ease-in-out infinite; }
+.sp-lily     { width: 210px; left: 3%; bottom: 4%; transform: rotate(-10deg); animation: floatGentle 4.2s ease-in-out infinite reverse; }
+.sp-apple    { width: 120px; left: 12%; top: 8%; animation: floatGentle 3.8s ease-in-out infinite; }
+.sp-bfly     { width: 138px; right: 10%; top: 8%; transform: rotate(12deg); animation: floatGentle 3.2s ease-in-out infinite; }
+.sp-seal     { width: 96px; left: 50%; top: 12%; transform: translateX(-50%); animation: floatGentle 4.6s ease-in-out infinite; }
+.sp-hero-content {
+  position: relative; z-index: 10; pointer-events: auto;
+  text-align: center; color: #193122; max-width: 380px; padding: 20px;
+}
+.sp-fr { font-family: var(--font-italic); font-style: italic; font-size: 15px; letter-spacing: 0.16em; color: #7a6128; margin-bottom: 6px; }
+.sp-title { font-size: 38px; font-weight: 600; letter-spacing: 0.24em; color: #152b1d; margin-bottom: 8px; }
+.sp-sub { font-size: 13.5px; letter-spacing: 0.14em; color: #395744; line-height: 1.7; margin-bottom: 22px; }
+
+/* ==========================================================================
+   10 DISTINCT LAVISH 4K FULL-VIEWPORT PAGE TRANSITIONS
+   ========================================================================== */
+#page-transition {
+  position: fixed; inset: 0; z-index: 8200;
+  pointer-events: none; overflow: hidden; display: none;
+  perspective: 1400px;
+}
+#page-transition.active { display: block; }
+
+/* Shared Center Badge */
+.fx-center-badge {
+  position: absolute; left: 50%; top: 50%; z-index: 20;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  will-change: transform, opacity;
+  animation: fxBadgeBloom 0.84s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.fx-center-badge img {
+  width: 156px; height: 156px; object-fit: contain;
+  filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.58));
+}
+.fx-badge-title {
+  margin-top: 10px; padding: 6px 22px; border-radius: 999px;
+  background: rgba(14, 32, 22, 0.92); border: 1px solid rgba(224, 198, 128, 0.78);
+  color: #f4ebd0; font-size: 16px; letter-spacing: 0.22em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+@keyframes fxBadgeBloom {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.36) rotate(-8deg); }
+  32%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0) rotate(0deg); }
+  66%  { opacity: 1; transform: translate(-50%, -50%) scale(1.03) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14) rotate(4deg); }
+}
+
+/* 01 Salon: 4K Emerald Silk Velvet Curtains Parting Left & Right */
+.fx-velvet-l, .fx-velvet-r {
+  position: absolute; top: 0; bottom: 0; width: 52vw;
+  background-size: cover; will-change: transform;
+  box-shadow: 0 0 55px rgba(0, 0, 0, 0.7);
+}
+.fx-velvet-l { left: 0; background-position: right center; animation: velvetL 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.fx-velvet-r { right: 0; background-position: left center; animation: velvetR 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes velvetL { 0%{transform:translateX(-105%)} 44%{transform:translateX(0)} 100%{transform:translateX(-105%)} }
+@keyframes velvetR { 0%{transform:translateX(105%) scaleX(-1)} 44%{transform:translateX(0) scaleX(-1)} 100%{transform:translateX(105%) scaleX(-1)} }
+
+/* 02 Diary: 3D Leather Folio Page Sweep */
+.fx-book-veil {
+  position: absolute; inset: 0; transform-origin: left center;
+  background: radial-gradient(circle at 50% 50%, rgba(28, 56, 38, 0.94), rgba(12, 26, 17, 0.98));
+  border-right: 4px solid rgba(218, 190, 120, 0.82);
+  animation: bookTurnFull 0.84s cubic-bezier(0.6, 0, 0.25, 1) forwards;
+}
+@keyframes bookTurnFull {
+  0%   { transform: rotateY(-95deg); opacity: 0.4; }
+  42%  { transform: rotateY(0deg); opacity: 0.98; }
+  100% { transform: rotateY(95deg); opacity: 0; }
+}
+
+/* 03 Mail: Envelopes Sliding In + Wax Seal Press */
+.fx-mail-top, .fx-mail-bot {
+  position: absolute; left: 0; right: 0; height: 54vh;
+  background: linear-gradient(135deg, #1b3625, #12261a);
+  border: 2px solid rgba(218, 190, 120, 0.65);
+}
+.fx-mail-top { top: 0; clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%); animation: mailTop 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.fx-mail-bot { bottom: 0; clip-path: polygon(0 28%, 50% 0, 100% 28%, 100% 100%, 0 100%); animation: mailBot 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes mailTop { 0%{transform:translateY(-105%)} 44%{transform:translateY(0)} 100%{transform:translateY(-105%)} }
+@keyframes mailBot { 0%{transform:translateY(105%)} 44%{transform:translateY(0)} 100%{transform:translateY(105%)} }
+
+/* 04 Album: Camera Iris Shutter + Warm Film Flash */
+.fx-shutter-ring {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 250, 232, 0.96) 0%, rgba(24, 48, 34, 0.96) 55%, #0c1b12 100%);
+  animation: shutterFlash 0.84s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes shutterFlash {
+  0%   { clip-path: circle(120% at 50% 50%); opacity: 0; }
+  36%  { clip-path: circle(8% at 50% 50%); opacity: 1; }
+  52%  { clip-path: circle(120% at 50% 50%); opacity: 0.95; filter: brightness(1.4); }
+  100% { clip-path: circle(120% at 50% 50%); opacity: 0; }
+}
+
+/* 05 Radio: Spinning 4K Vinyl Record Wipe */
+.fx-vinyl-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(16, 36, 24, 0.96), rgba(8, 18, 12, 0.99));
+  animation: fadePeak 0.84s ease forwards;
+}
+.fx-vinyl-spin {
+  position: absolute; left: 50%; top: 50%; width: 420px; height: 420px;
+  margin: -210px 0 0 -210px; object-fit: contain;
+  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.7));
+  animation: vinylSweep 0.84s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes vinylSweep {
+  0%   { opacity: 0; transform: scale(0.35) rotate(-180deg); }
+  44%  { opacity: 1; transform: scale(1.0) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.45) rotate(160deg); }
+}
+
+/* 06 XHS: Botanical Magazine Diagonal Fold */
+.fx-mag-l, .fx-mag-r {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+}
+.fx-mag-l { clip-path: polygon(0 0, 100% 0, 0 100%); animation: magDiagL 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.fx-mag-r { clip-path: polygon(100% 0, 100% 100%, 0 100%); animation: magDiagR 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes magDiagL { 0%{transform:translate(-100%,-100%)} 44%{transform:translate(0,0)} 100%{transform:translate(-100%,-100%)} }
+@keyframes magDiagR { 0%{transform:translate(100%,100%)} 44%{transform:translate(0,0)} 100%{transform:translate(100%,100%)} }
+
+/* 07 Archive: Specimen Drawer Slide */
+.fx-drawer-panel {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, #152b1e 0%, #234631 50%, #152b1e 100%);
+  border-left: 3px solid rgba(218, 190, 120, 0.72);
+  border-right: 3px solid rgba(218, 190, 120, 0.72);
+  animation: drawerSlide 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes drawerSlide { 0%{transform:translateY(102%)} 44%{transform:translateY(0)} 100%{transform:translateY(-102%)} }
+
+/* 08 Game: Wooden Box Golden Zoom Reveal */
+.fx-box-veil {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(238, 214, 152, 0.25), rgba(16, 36, 24, 0.96) 55%);
+  animation: fadePeak 0.84s ease forwards;
+}
+
+/* 09 Study: Desk-Lamp Warm Emerald Iris */
+.fx-lamp-iris {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 26% 24%, rgba(242, 208, 134, 0.82) 0%, rgba(22, 46, 31, 0.97) 48%, #0b1911 100%);
+  animation: lampBloom 0.84s cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+@keyframes lampBloom {
+  0%   { opacity: 0; transform: scale(1.22); }
+  45%  { opacity: 0.98; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.96); }
+}
+
+/* 10 Vanity: Pearl Silk Ribbon Untying Curtain */
+.fx-ribbon-l, .fx-ribbon-r {
+  position: absolute; top: 0; bottom: 0; width: 52vw;
+  background: linear-gradient(135deg, rgba(226, 238, 228, 0.96), rgba(186, 208, 192, 0.96));
+  border-color: rgba(216, 192, 136, 0.8);
+}
+.fx-ribbon-l { left: 0; border-right: 3px solid rgba(216, 192, 136, 0.8); animation: velvetL 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.fx-ribbon-r { right: 0; border-left: 3px solid rgba(216, 192, 136, 0.8); animation: ribbonR 0.84s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes ribbonR { 0%{transform:translateX(105%)} 44%{transform:translateX(0)} 100%{transform:translateX(105%)} }
+
+@keyframes fadePeak { 0%{opacity:0} 44%{opacity:0.97} 100%{opacity:0} }
+
+/* ==========================================================================
+   Persistent Shell: Top Salon Bar + Hanging 10-Apple Cord + 100vh Stage + Desk Rim
+   ========================================================================== */
+#app-shell {
+  position: relative; z-index: 10;
+  width: 100vw; height: 100vh;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) 26px;
+  grid-template-columns: 82px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+#top-bar {
+  grid-column: 1 / -1; grid-row: 1;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  background: linear-gradient(180deg, rgba(247, 250, 243, 0.90), rgba(247, 250, 243, 0.56));
+  border-bottom: 1px dashed var(--hairline-gold);
+}
+body.theme-night #top-bar { background: linear-gradient(180deg, rgba(14, 30, 21, 0.93), rgba(14, 30, 21, 0.60)); }
+.brand-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand-title { font-size: 18px; font-weight: 600; letter-spacing: 0.16em; white-space: nowrap; }
+.brand-french { font-family: var(--font-italic); font-style: italic; font-size: 12.5px; color: var(--gold); white-space: nowrap; }
+.brand-room-pill {
+  font-size: 11.5px; letter-spacing: 0.08em; padding: 2px 12px; border-radius: 999px;
+  background: rgba(36, 81, 55, 0.11); color: var(--forest-accent);
+  border: 1px dashed var(--hairline-gold); white-space: nowrap;
+}
+.top-controls { display: flex; align-items: center; gap: 8px; }
+
+#desk-rim {
+  grid-column: 1 / -1; grid-row: 3;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; background: var(--desk-rim); border-top: 1px solid var(--hairline);
+  font-size: 10.5px; letter-spacing: 0.12em; color: var(--ink-mid); z-index: 25;
+}
+
+/* Vertically Centered Hanging 10-Apple Pendant Cord */
+#apple-dock {
+  grid-column: 1; grid-row: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; position: relative; z-index: 30;
+}
+#apple-dock::before {
+  content: ""; position: absolute; top: 3%; bottom: 3%; left: 50%; width: 1.5px;
+  background: linear-gradient(180deg, transparent, var(--gold) 14%, var(--gold) 86%, transparent);
+  opacity: 0.7; pointer-events: none;
+}
+.apple-nav-btn {
+  position: relative; width: 52px; height: clamp(38px, 6.2vh, 48px); border: none; background: transparent;
+  display: flex; align-items: center; justify-content: center;
+}
+.apple-nav-btn img {
+  width: clamp(34px, 5.2vh, 42px); height: clamp(34px, 5.2vh, 42px); object-fit: contain;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+  filter: saturate(0.92) drop-shadow(0 3px 6px rgba(18, 40, 24, 0.22));
+}
+.apple-nav-btn:hover img { transform: scale(1.22) rotate(-7deg); filter: saturate(1.18) drop-shadow(0 5px 12px rgba(184, 151, 79, 0.58)); }
+.apple-nav-btn:active img { transform: scale(0.92) rotate(4deg); }
+.apple-nav-btn.active img { transform: scale(1.24); filter: saturate(1.22) drop-shadow(0 5px 14px rgba(36, 98, 62, 0.56)); }
+.apple-nav-btn.active::before {
+  content: ""; position: absolute; inset: 1px; border-radius: 50%;
+  border: 1.5px dashed var(--gold); animation: spinSlow 14s linear infinite;
+}
+.apple-num {
+  position: absolute; bottom: 1px; right: 2px; font-size: 9px; font-weight: 700; font-family: var(--font-sans);
+  padding: 1px 4px; border-radius: 6px; background: #183222; color: #f2f8ee;
+  border: 1px solid rgba(218, 192, 124, 0.65); line-height: 1.1;
+}
+.apple-badge {
+  position: absolute; top: 0; right: 2px; width: 15px; height: 15px; border-radius: 50%;
+  background: #c44a42; color: #fff; font-size: 9.5px; font-family: var(--font-sans);
+  display: flex; align-items: center; justify-content: center;
+}
+.apple-tip {
+  position: absolute; left: 60px; white-space: nowrap; padding: 6px 14px; border-radius: 10px;
+  background: linear-gradient(135deg, #193223, #264834); border: 1px solid rgba(218, 192, 124, 0.7);
+  color: #f4f7ec; font-size: 12.5px; letter-spacing: 0.1em; opacity: 0; transform: translateX(-8px);
+  pointer-events: none; transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 8px 22px rgba(12, 28, 18, 0.36); z-index: 60;
+}
+.apple-nav-btn:hover .apple-tip { opacity: 1; transform: translateX(0); }
+
+#stage-wrap {
+  grid-column: 2; grid-row: 2; position: relative;
+  height: 100%; max-height: 100%; min-height: 0;
+  padding: 8px 20px 10px 8px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.room-stage {
+  position: relative; width: 100%; height: 100%; max-width: 1380px; max-height: 100%;
+  min-height: 0; overflow: hidden;
+  animation: roomEntrance 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes roomEntrance { from { opacity: 0; transform: scale(0.985) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ==========================================================================
+   Tactile Micro-Interactive Buttons (Shimmer Sheen + Spring Press on ALL Buttons!)
+   ========================================================================== */
+.ticket-btn, .ticket-ghost, .medallion-btn, .icon-act-btn {
+  position: relative; overflow: hidden;
+}
+.ticket-btn::after, .medallion-btn::after {
+  content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 248, 220, 0.32), transparent);
+  transition: left 0.48s ease; pointer-events: none;
+}
+.ticket-btn:hover::after, .medallion-btn:hover::after { left: 140%; }
+
+.ticket-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 16px; border-radius: 10px; border: 1.5px solid var(--forest-accent);
+  background: linear-gradient(180deg, #2c5c3f, #1e432d); color: #f6faf3;
+  font-family: var(--font-mincho); font-size: calc(12.5px * var(--font-scale)); letter-spacing: 0.08em;
+  box-shadow: 0 4px 14px rgba(22, 50, 32, 0.24), inset 0 0 0 2px rgba(228, 204, 146, 0.28);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.ticket-btn:hover { transform: translateY(-2.5px) rotate(-0.6deg); box-shadow: 0 8px 22px var(--gold-glow), inset 0 0 0 2px rgba(228, 204, 146, 0.65); }
+.ticket-btn:active { transform: scale(0.94) translateY(1px); }
+
+.ticket-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 5px 12px; border-radius: 9px; border: 1px dashed var(--hairline-gold);
+  background: var(--panel-cream); color: var(--ink-deep);
+  font-family: var(--font-mincho); font-size: calc(12px * var(--font-scale)); letter-spacing: 0.06em;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.ticket-ghost:hover { transform: translateY(-2px); border-style: solid; border-color: var(--gold); box-shadow: 0 6px 16px var(--gold-glow); }
+.ticket-ghost:active { transform: scale(0.94); }
+.ticket-ghost.active { background: var(--forest-accent); color: #f5faf5; border-style: solid; border-color: var(--gold); }
+
+/* Harmonized Pearl-Silver Button for Room 10 Vanity Mirror */
+.pearl-pill-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 4px 11px; border-radius: 999px;
+  border: 1px solid rgba(138, 158, 145, 0.55);
+  background: rgba(246, 249, 247, 0.85); color: #365040;
+  font-family: var(--font-mincho); font-size: 11px; letter-spacing: 0.06em;
+  transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.pearl-pill-btn:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 4px 12px rgba(108, 134, 118, 0.25); }
+.pearl-pill-btn:active { transform: scale(0.94); }
+.pearl-pill-btn.active {
+  background: linear-gradient(135deg, #567964, #3d5d4a); color: #f7faf8;
+  border-color: #c2b28b; box-shadow: 0 4px 12px rgba(61, 93, 74, 0.28);
+}
+
+.icon-act-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(184, 151, 79, 0.42);
+  background: rgba(255, 255, 255, 0.65); color: #284734; font-size: 10.5px;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.icon-act-btn:hover { transform: translateY(-1px); background: #245137; color: #f5faf5; }
+.icon-act-btn:active { transform: scale(0.9); }
+.icon-act-btn.danger:hover { background: #b5453d; border-color: #b5453d; color: #fff; }
+
+.medallion-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 999px;
+  border: 1.5px solid var(--hairline-gold); background: var(--panel-cream); color: var(--ink-deep);
+  font-family: var(--font-mincho); font-size: 12px; letter-spacing: 0.06em;
+  box-shadow: 0 3px 10px rgba(20, 42, 28, 0.12); transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.medallion-btn .dial-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.medallion-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px var(--gold-glow); }
+.medallion-btn:active { transform: scale(0.95); }
+.medallion-btn.active { background: linear-gradient(135deg, #254f36, #193826); color: #f4f7ec; border-color: var(--gold); }
+.medallion-btn.active .dial-dot { background: #a4f0b8; box-shadow: 0 0 8px #a4f0b8; }
+
+.clickable-card { transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
+.clickable-card:hover { transform: translateY(-2.5px); border-color: var(--gold) !important; box-shadow: 0 10px 24px var(--gold-glow); }
+
+.salon-panel {
+  position: relative; background: var(--panel-cream); border: 1px solid var(--hairline);
+  border-radius: 16px; box-shadow: var(--shadow-card); min-height: 0;
+}
+.salon-panel::after {
+  content: ""; position: absolute; inset: 5px; border-radius: 12px;
+  border: 1px dashed rgba(184, 151, 79, 0.24); pointer-events: none;
+}
+.salon-subcard { background: var(--panel-soft); border: 1px solid var(--hairline); border-radius: 10px; }
+
+/* ==========================================================================
+   MATHEMATICAL PAPER CONTAINER SYSTEM (container-type: size)
+   Every paper image fills 100%x100% of an exact aspect-locked .paper-sheet box.
+   Text in .safe-zone can NEVER spill outside the paper edges at ANY resolution!
+   ========================================================================== */
+.paper-box {
+  position: relative;
+  width: 100%; height: 100%;
+  min-width: 0; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  container-type: size;
+}
+.paper-sheet {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--ratio)));
+  height: min(100cqh, calc(100cqw / var(--ratio)));
+  flex-shrink: 0;
+  filter: drop-shadow(0 12px 24px rgba(14, 32, 20, 0.24));
+}
+.paper-sheet > img.paper-bg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: fill; /* Guaranteed zero stretch because width/height === --ratio */
+  display: block; pointer-events: none;
+}
+.safe-zone {
+  position: absolute; z-index: 2;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  color: #162c1e;
+}
+
+/* Exact Measured Ratios & Safe-Writing-Zones after tight OpenCV crop */
+.r-grid     { --ratio: 1.303; }  /* grid_memo.webp 1006x772 */
+.r-grid .safe-zone     { top: 19%; left: 8%; right: 8%; bottom: 8%; }
+
+.r-spiral   { --ratio: 0.6885; } /* spiral_note.webp 641x931 */
+.r-spiral .safe-zone   { top: 14%; left: 17%; right: 7%; bottom: 8%; }
+
+.r-postcard { --ratio: 1.455; }  /* green_postcard.webp 1196x822 — left 44% is ornate corner + postmark! */
+.r-postcard .safe-zone { top: 11%; left: 45%; right: 6.5%; bottom: 10%; }
+
+.r-torn     { --ratio: 1.411; }  /* torn_sage.webp 1027x728 */
+.r-torn .safe-zone     { top: 14%; left: 10%; right: 10%; bottom: 14%; }
+
+.r-mintdot  { --ratio: 1.428; }  /* mint_dot_paper.webp 1197x838 */
+.r-mintdot .safe-zone  { top: 12%; left: 9%; right: 9%; bottom: 12%; }
+
+.r-plaque   { --ratio: 1.978; }  /* vintage_plaque.webp 894x452 */
+.r-plaque .safe-zone   { top: 18%; left: 12%; right: 12%; bottom: 18%; align-items: center; justify-content: center; text-align: center; color: #f4eed9; }
+
+.r-book     { --ratio: 1.436; }  /* leather_book_4k.webp 1393x970 */
+.r-mirror   { --ratio: 0.648; }  /* vanity_mirror_4k.webp 771x1190 */
+
+.scroll-y { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(36, 81, 55, 0.30) transparent; }
+.scroll-y::-webkit-scrollbar { width: 4px; }
+.scroll-y::-webkit-scrollbar-thumb { background: rgba(36, 81, 55, 0.30); border-radius: 4px; }
+
+.inp-clean {
+  width: 100%; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--hairline-gold);
+  background: rgba(255, 255, 255, 0.86); color: #162c1e; font-size: calc(13px * var(--font-scale)); outline: none;
+}
+body.theme-night .inp-clean { background: rgba(14, 28, 20, 0.86); color: #ebf5ed; }
+.inp-clean:focus { border-color: var(--forest-accent); box-shadow: 0 0 0 2px var(--gold-glow); }
+
+.deco-img { position: absolute; pointer-events: none; user-select: none; }
+
+/* ==========================================================================
+   10 COMPLETELY DISTINCT 100vh ROOM LAYOUTS (ZERO CLIPPING, ALL 4K PROPS)
+   ========================================================================== */
+/* 01 私人客厅 */
+.layout-salon { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(330px, 0.88fr); gap: 18px; height: 100%; min-height: 0; }
+.salon-arch-col {
+  position: relative; display: flex; flex-direction: column; min-height: 0;
+  border-radius: 260px 260px 24px 24px; padding: 14px;
+  background: linear-gradient(160deg, rgba(248, 252, 245, 0.92), rgba(224, 238, 222, 0.86));
+  border: 1.5px solid var(--hairline-gold); box-shadow: var(--shadow-desk);
+}
+body.theme-night .salon-arch-col { background: linear-gradient(160deg, rgba(20, 40, 29, 0.92), rgba(13, 27, 19, 0.88)); }
+.salon-window-frame { position: relative; flex: 1; min-height: 0; border-radius: 244px 244px 16px 16px; overflow: hidden; }
+.salon-window-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.salon-window-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(14, 32, 22, 0.05) 0%, rgba(14, 32, 22, 0.72) 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 24px; color: #f6fbf6;
+}
+.salon-pill { padding: 4px 12px; border-radius: 999px; background: rgba(16, 36, 24, 0.76); border: 1px solid rgba(226, 202, 140, 0.6); font-size: 12px; }
+.salon-right-col { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+.salon-portals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+
+/* 02 恋爱日记 — Real 4K Leather Book */
+.layout-diary { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; height: 100%; min-height: 0; }
+.diary-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; }
+.real-book-frame { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.real-book-frame.turning { transform: perspective(1400px) rotateY(-12deg) scale(0.98); }
+.book-col-left  { position: absolute; top: 14%; left: 19%; width: 29%; height: 65%; display: flex; flex-direction: column; min-height: 0; color: #162c1e; z-index: 2; }
+.book-col-right { position: absolute; top: 14%; left: 52%; width: 29%; height: 65%; display: flex; flex-direction: column; min-height: 0; color: #162c1e; z-index: 2; }
+.diary-entry-card { padding: 7px 3px; border-bottom: 1px dashed rgba(36, 81, 55, 0.26); margin-bottom: 5px; }
+
+/* 03 私人信箱 — 4K Envelopes + 4K Postcard (Strict Right-Side Safe Zone!) */
+.layout-mail { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 18px; height: 100%; min-height: 0; }
+.mail-drawer { display: flex; flex-direction: column; min-height: 0; padding: 12px 14px; }
+.env-item { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--hairline-gold); background: var(--panel-soft); margin-bottom: 8px; }
+.env-item.active { border-style: solid; border-color: var(--gold); background: rgba(36, 81, 55, 0.14); box-shadow: 0 6px 16px var(--gold-glow); }
+
+/* 04 双人相册 — 4K Crisp Polaroid Frames (Hollowed Window, Zero Blur!) */
+.layout-album { display: grid; grid-template-rows: auto minmax(0, 1fr) 78px; gap: 8px; height: 100%; min-height: 0; }
+.twine-wall { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: center; padding: 20px 12px 6px; min-height: 0; }
+.twine-line { position: absolute; top: 16px; left: 8px; right: 8px; height: 2px; background: repeating-linear-gradient(90deg, #8b7a5e 0 10px, #bfa97a 10px 18px); }
+.polaroid-slot { position: relative; width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; transition: transform 0.24s ease; }
+.polaroid-slot:nth-child(odd)  { transform: rotate(-2deg); }
+.polaroid-slot:nth-child(even) { transform: rotate(1.8deg); }
+.polaroid-slot:hover { transform: rotate(0deg) translateY(-6px) scale(1.03); z-index: 10; filter: drop-shadow(0 14px 26px rgba(184, 151, 79, 0.45)); }
+.polaroid-frame-box {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 0.824));
+  height: min(100cqh, calc(100cqw / 0.824));
+}
+.polaroid-photo-inner { position: absolute; top: 7.0%; left: 7.8%; width: 83.1%; height: 70.7%; object-fit: cover; }
+.polaroid-frame-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.polaroid-caption {
+  position: absolute; bottom: 4.5%; left: 8%; right: 8%; height: 16%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #1a3022; font-size: 12px; line-height: 1.25;
+}
+.album-dock-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 18px; }
+
+/* 05 深夜电台 — REAL SPINNING 4K VINYL DISC + ZERO BOTTOM CLIPPING! */
+.layout-radio { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 18px; height: 100%; min-height: 0; }
+.turntable-stage {
+  position: relative; height: 100%; max-height: 100%; min-height: 0; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px;
+  padding: 12px 18px; border-radius: 20px;
+  background: radial-gradient(circle at 50% 42%, #1d3929, #0e1e15);
+  color: #edf6ee; border: 1.5px solid rgba(216, 188, 118, 0.45);
+  box-shadow: 0 18px 42px rgba(8, 20, 13, 0.42);
+}
+.vinyl-platter-stage {
+  position: relative; width: 100%; height: 100%; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  container-type: size;
+}
+.vinyl-disc-wrap {
+  position: relative;
+  width: min(92cqw, 92cqh); height: min(92cqw, 92cqh);
+  display: flex; align-items: center; justify-content: center;
+}
+.vinyl-disc-img {
+  width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65));
+  animation: spinVinyl 7s linear infinite;
+  animation-play-state: paused;
+}
+.vinyl-disc-wrap.playing .vinyl-disc-img {
+  animation-play-state: running;
+}
+.vinyl-glow-ring {
+  position: absolute; inset: -6px; border-radius: 50%;
+  border: 1.5px dashed rgba(224, 198, 128, 0.42);
+  pointer-events: none; opacity: 0.35; transition: opacity 0.4s ease;
+}
+.vinyl-disc-wrap.playing .vinyl-glow-ring { opacity: 0.95; box-shadow: 0 0 28px rgba(216, 188, 118, 0.25); }
+@keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.radio-console-right { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+
+/* 06 小红书分享角 — Generous Bounded 4K Paper Containers */
+.layout-xhs { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; }
+.mag-masthead { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px; border-bottom: 2px double var(--hairline-gold); }
+.mag-spread { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.34fr); gap: 16px; min-height: 0; height: 100%; }
+.mag-hero { display: flex; flex-direction: column; padding: 14px; min-height: 0; }
+.mag-clippings-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr); gap: 12px; min-height: 0; height: 100%;
+}
+
+/* 07 记忆档案馆 */
+.layout-archive { display: grid; grid-template-rows: auto 98px minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; }
+.timeline-rail-wrap { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 18px; overflow-x: auto; }
+.timeline-rail-wrap::before { content: ""; position: absolute; left: 18px; right: 18px; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, var(--gold) 12%, var(--gold) 88%, transparent); }
+.tl-node { position: relative; z-index: 2; flex: 1; min-width: 150px; padding: 8px 12px; border-radius: 12px; border: 1px dashed var(--hairline-gold); background: var(--panel-cream); text-align: center; }
+.tl-node.active { border-style: solid; border-color: var(--gold); box-shadow: 0 6px 18px var(--gold-glow); }
+.archive-cabinet { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; min-height: 0; }
+
+/* 08 游戏房 — REAL 4K Wooden Lottery Box */
+.layout-game { display: grid; grid-template-columns: 1fr 1.14fr 1fr; gap: 14px; height: 100%; min-height: 0; }
+.game-station { display: flex; flex-direction: column; justify-content: space-between; padding: 14px; min-height: 0; overflow: hidden; }
+.lottery-box-stage {
+  background: radial-gradient(circle at 50% 35%, rgba(244, 250, 238, 0.95), rgba(208, 228, 206, 0.90));
+  border: 1.5px solid var(--hairline-gold); border-radius: 22px; text-align: center; box-shadow: var(--shadow-desk);
+}
+body.theme-night .lottery-box-stage { background: radial-gradient(circle at 50% 35%, rgba(28, 54, 38, 0.95), rgba(14, 30, 21, 0.92)); }
+.shaking { animation: boxShake 0.42s ease-in-out 2; }
+@keyframes boxShake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-6deg) translateY(-5px)} 75%{transform:rotate(6deg) translateY(-5px)} }
+
+/* 09 阿昼的书房 — Clean 4K Plaque + Zero-Speck 4K Spiral Note + 4K Fern Specimen */
+.layout-study {
+  display: grid; grid-template-columns: 0.98fr 1.08fr 0.88fr; gap: 16px; height: 100%; min-height: 0; padding: 14px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 18% 12%, rgba(235, 198, 128, 0.22), transparent 44%), linear-gradient(155deg, #14291d 0%, #1d3828 55%, #102016 100%);
+  color: #edf6ee; border: 1.5px solid rgba(216, 188, 118, 0.45); box-shadow: 0 20px 44px rgba(8, 20, 12, 0.44);
+}
+.study-card { background: rgba(255, 255, 255, 0.06); border: 1px dashed rgba(216, 188, 118, 0.36); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+/* 10 娅娅的梳妆台 — Harmonized 4K Mother-of-Pearl Mirror + Interactive Ribbon-Untying Gift Box! */
+.layout-vanity { display: grid; grid-template-columns: 0.94fr 1.16fr; gap: 18px; height: 100%; min-height: 0; align-items: center; }
+.mirror-glass-inner {
+  position: absolute; top: 28%; left: 20%; right: 20%; bottom: 18%; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  color: #294134; padding: 6px;
+}
+.vanity-tray-right { display: grid; grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 12px; height: 100%; min-height: 0; }
+
+/* Interactive Silk Ribbon Untying Gift Box Animation */
+.gift-stage {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 10px; border-radius: 16px; min-height: 0; overflow: hidden;
+  background: linear-gradient(150deg, rgba(246, 250, 246, 0.94), rgba(226, 238, 229, 0.90));
+  border: 1px solid rgba(184, 151, 79, 0.42);
+}
+body.theme-night .gift-stage { background: linear-gradient(150deg, rgba(24, 46, 34, 0.92), rgba(16, 32, 23, 0.92)); }
+.gift-box-interactive {
+  position: relative; width: 138px; height: 138px; display: flex; align-items: center; justify-content: center;
+}
+.gift-box-img {
+  width: 100%; height: 100%; object-fit: contain;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+.gift-bow-btn {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -52%);
+  width: 96px; height: 96px; border: none; background: transparent; padding: 0; z-index: 4;
+  transition: transform 0.25s ease;
+}
+.gift-bow-btn:hover { transform: translate(-50%, -56%) scale(1.1); }
+.gift-bow-btn img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(18, 40, 26, 0.28)); }
+/* Untying Animation State */
+.gift-box-interactive.untying .gift-bow-btn {
+  animation: ribbonUntie 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gift-box-interactive.untying .gift-box-img {
+  transform: scale(1.16) rotate(-4deg); opacity: 0;
+}
+@keyframes ribbonUntie {
+  0%   { transform: translate(-50%, -52%) scale(1) rotate(0deg); opacity: 1; }
+  35%  { transform: translate(-50%, -70%) scale(1.25) rotate(-14deg); opacity: 1; }
+  100% { transform: translate(-50%, -140%) scale(1.45) rotate(24deg); opacity: 0; }
+}
+.gift-reveal-card {
+  position: absolute; inset: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 10px; opacity: 0; transform: scale(0.86); pointer-events: none;
+  transition: opacity 0.55s ease 0.25s, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+}
+.gift-stage.opened .gift-box-interactive { display: none; }
+.gift-stage.opened .gift-reveal-card { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+/* ==========================================================================
+   FRENCH STATIONERY CRUD MODAL (Add / Edit across all 10 modules)
+   ========================================================================== */
+#crud-modal {
+  position: fixed; inset: 0; z-index: 8600;
+  background: rgba(10, 24, 16, 0.72);
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+#crud-modal.open { display: flex; }
+.crud-card {
+  width: min(500px, 92vw); padding: 22px 24px; border-radius: 18px;
+  background: var(--panel-cream); color: var(--ink-deep);
+  border: 1.5px solid var(--gold); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: roomEntrance 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.crud-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.crud-field label { font-size: 12px; color: var(--ink-soft); letter-spacing: 0.08em; }
+
+/* ==========================================================================
+   STUDIO EDIT MODE
+   ========================================================================== */
+body.edit-mode-on .editable-sticker { pointer-events: auto !important; outline: 1.5px dashed #d6b666; outline-offset: 4px; border-radius: 8px; }
+body.edit-mode-on .editable-sticker:hover { outline: 2px solid #f0d486; background: rgba(214, 182, 102, 0.14); }
+.editable-sticker { position: absolute; z-index: 45; touch-action: none; user-select: none; }
+.editable-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.st-tools { position: absolute; top: -28px; right: 0; display: none; gap: 4px; z-index: 50; }
+body.edit-mode-on .editable-sticker:hover .st-tools { display: flex; }
+.st-mini-btn { width: 22px; height: 22px; border-radius: 6px; border: 1px solid #d6b666; background: #172e20; color: #f6eed6; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.st-resize-handle { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%; background: #d6b666; border: 2px solid #172e20; display: none; }
+body.edit-mode-on .editable-sticker:hover .st-resize-handle { display: block; }
+
+#studio-drawer {
+  position: fixed; left: 82px; right: 16px; bottom: 30px; z-index: 7500;
+  padding: 12px 18px; border-radius: 18px;
+  background: rgba(18, 36, 26, 0.96); color: #eef7ef;
+  border: 1.5px solid rgba(218, 190, 120, 0.65); box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+  display: none; flex-direction: column; gap: 8px;
+}
+body.edit-mode-on #studio-drawer { display: flex; }
+.studio-tray { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; scrollbar-color: rgba(218, 190, 120, 0.45) transparent; }
+.studio-tray-item {
+  flex: 0 0 auto; width: 54px; height: 54px; padding: 5px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(218, 190, 120, 0.3);
+  display: flex; align-items: center; justify-content: center; transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.studio-tray-item:hover { transform: translateY(-3px) scale(1.08); border-color: #ebd089; }
+.studio-tray-item img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Zero-Lag Sole 4K Crystal Butterfly Cursor */
+#bfly-cursor {
+  position: fixed; top: 0; left: 0; width: 42px; height: 42px; margin: -21px 0 0 -21px;
+  z-index: 9999; pointer-events: none; will-change: transform; contain: layout style size; display: none;
+}
+@media (hover: hover) and (pointer: fine) { #bfly-cursor { display: block; } }
+#bfly-cursor img { width: 100%; height: 100%; object-fit: contain; transition: transform 0.16s ease, filter 0.16s ease; }
+#bfly-cursor.hovering img { transform: scale(1.26) rotate(-8deg); filter: drop-shadow(0 0 8px rgba(226, 200, 130, 0.88)); }
+#bfly-cursor.clicking img { transform: scale(1.44) rotate(-16deg); filter: drop-shadow(0 0 12px rgba(176, 240, 192, 0.96)); }
+.bfly-spark {
+  position: fixed; top: 0; left: 0; width: 6px; height: 6px; border-radius: 50%;
+  background: #f0e3b2; pointer-events: none; z-index: 9998; will-change: transform, opacity;
+  animation: sparkFly 0.44s ease-out forwards;
+}
+@keyframes sparkFly { 0%{opacity:0.98;transform:translate3d(var(--sx),var(--sy),0) scale(1)} 100%{opacity:0;transform:translate3d(var(--ex),var(--ey),0) scale(0.1)} }
+
+#lightbox-modal {
+  position: fixed; inset: 0; z-index: 8500; background: rgba(10, 22, 15, 0.88);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+}
+#lightbox-modal.open { display: flex; }
+
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+@keyframes floatGentle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE ADAPTATION (iPhone / Android / iPad)
+   - Desktop (> 960px): strict 100vh zero-scroll French salon
+   - Mobile/Tablet (<= 960px): bottom horizontal 10-apple dock, smooth vertical
+     scrolling, container-type: inline-size paper scaling, & resized 4K assets
+   ========================================================================== */
+@media (max-width: 960px) {
+  html, body {
+    height: 100dvh;
+    font-size: calc(13.5px * var(--font-scale));
+  }
+
+  #app-shell {
+    height: 100dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  #top-bar {
+    grid-column: 1; grid-row: 1;
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    gap: 8px; flex-wrap: wrap;
+  }
+  .brand-title { font-size: 16px; letter-spacing: 0.12em; }
+  .brand-french { display: none; }
+  .brand-room-pill { font-size: 11px; padding: 2px 9px; }
+  .top-controls { gap: 6px; flex-wrap: wrap; }
+  .medallion-btn { height: 29px; padding: 0 10px; font-size: 11.5px; gap: 5px; }
+  #btn-splash { display: none; }
+
+  /* Bottom Horizontal Swipeable 10-Apple Pendant Dock */
+  #apple-dock {
+    grid-column: 1; grid-row: 3;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(242, 248, 239, 0.94), rgba(218, 232, 216, 0.97));
+    border-top: 1px solid var(--hairline-gold);
+    box-shadow: 0 -6px 20px rgba(14, 34, 21, 0.14);
+  }
+  body.theme-night #apple-dock {
+    background: linear-gradient(180deg, rgba(16, 34, 24, 0.96), rgba(10, 22, 15, 0.98));
+  }
+  #apple-dock::-webkit-scrollbar { display: none; }
+  #apple-dock::before {
+    top: 50%; bottom: auto; left: 10px; right: 10px; width: auto; height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--gold) 10%, var(--gold) 90%, transparent);
+  }
+  .apple-nav-btn { flex: 0 0 auto; width: 46px; height: 44px; }
+  .apple-nav-btn img { width: 36px; height: 36px; }
+  .apple-tip { display: none !important; }
+
+  #desk-rim { display: none; }
+
+  /* Smooth Vertical Scroll Stage on Mobile */
+  #stage-wrap {
+    grid-column: 1; grid-row: 2;
+    padding: 10px 12px 18px;
+    overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    display: block;
+  }
+  .room-stage {
+    height: auto; max-height: none; min-height: 100%;
+    overflow: visible;
+    padding-bottom: 10px;
+  }
+
+  /* Paper Container System on Mobile: Exact aspect-ratio locked to inline width! */
+  .paper-box {
+    height: auto;
+    container-type: inline-size;
+  }
+  .paper-sheet {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--ratio);
+  }
+
+  /* 01 私人客厅 */
+  .layout-salon { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .salon-arch-col { height: 44vh; min-height: 290px; border-radius: 160px 160px 20px 20px; padding: 10px; }
+  .salon-window-frame { border-radius: 150px 150px 14px 14px; }
+  .salon-arch-col > .deco-img:first-of-type { width: 68px !important; bottom: -6px !important; left: -6px !important; }
+  .salon-arch-col > .deco-img:nth-of-type(2) { width: 48px !important; top: 8px !important; right: 10px !important; }
+  .salon-right-col { grid-template-rows: auto auto auto; gap: 12px; }
+  .salon-right-col .scroll-y { max-height: 240px; }
+
+  /* 02 恋爱日记 */
+  .layout-diary { grid-template-rows: auto auto; height: auto; gap: 10px; }
+  .diary-topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .diary-topbar > div { flex-wrap: wrap; width: 100%; justify-content: space-between; }
+  #diary-search-inp { width: 100% !important; flex: 1; min-width: 140px; }
+
+  /* 03 私人信箱 */
+  .layout-mail { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .mail-drawer { max-height: 230px; }
+
+  /* 04 双人相册 */
+  .layout-album { grid-template-rows: auto auto auto; height: auto; gap: 12px; }
+  .twine-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px 4px 4px; }
+  .twine-line { display: none; }
+  .polaroid-slot { height: auto; aspect-ratio: 0.824; transform: none !important; }
+  .polaroid-frame-box { width: 100%; height: 100%; }
+  .album-dock-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .album-dock-bar img { height: 46px !important; }
+  #album-title-inp { width: 100% !important; flex: 1; }
+
+  /* 05 深夜电台 */
+  .layout-radio { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .turntable-stage { height: auto; max-height: none; padding: 14px; gap: 10px; }
+  .vinyl-platter-stage { height: 220px; }
+  .vinyl-disc-wrap { width: 204px; height: 204px; }
+  .radio-console-right { grid-template-rows: auto auto auto; gap: 12px; }
+  .radio-console-right .scroll-y { max-height: 200px; }
+
+  /* 06 小红书分享角 */
+  .layout-xhs { grid-template-rows: auto auto; height: auto; gap: 12px; }
+  .mag-masthead { flex-direction: column; align-items: flex-start; gap: 8px; padding: 6px 4px 10px; }
+  .mag-spread { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .mag-clippings-grid { grid-template-columns: 1fr; height: auto; gap: 14px; }
+
+  /* 07 记忆档案馆 */
+  .layout-archive { grid-template-rows: auto auto auto; height: auto; gap: 12px; }
+  .layout-archive > .salon-panel:first-child { flex-direction: column; align-items: stretch; gap: 8px; }
+  #archive-search { width: 100% !important; flex: 1; }
+  .timeline-rail-wrap { padding: 10px 12px; }
+  .archive-cabinet { grid-template-columns: 1fr; gap: 14px; }
+
+  /* 08 游戏房 */
+  .layout-game { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .game-station { height: auto; gap: 10px; }
+  #lottery-visual img { max-height: 155px !important; }
+
+  /* 09 阿昼的书房 */
+  .layout-study { grid-template-columns: 1fr; height: auto; gap: 14px; padding: 12px; }
+  .layout-study .study-card:last-child > div:first-child { height: 180px; }
+
+  /* 10 娅娅的梳妆台 */
+  .layout-vanity { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .layout-vanity > .paper-box { max-width: 340px; margin: 0 auto; }
+  .vanity-tray-right { grid-template-rows: auto auto; height: auto; gap: 12px; }
+  .vanity-tray-right > div:first-child { grid-template-columns: 1fr !important; gap: 12px !important; }
+  .gift-stage { min-height: 195px; }
+
+  /* Studio Edit Drawer on Mobile */
+  #studio-drawer {
+    left: 8px; right: 8px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    padding: 10px 12px;
+  }
+
+  /* 10 Transitions Scaled for Mobile */
+  .fx-vinyl-spin { width: min(72vw, 280px); height: min(72vw, 280px); margin: calc(min(72vw, 280px) / -2) 0 0 calc(min(72vw, 280px) / -2); }
+  .fx-center-badge img { max-width: 36vw; max-height: 36vw; }
+  .fx-badge-title { font-size: 13.5px; padding: 5px 16px; white-space: nowrap; }
+}
+
+@media (max-width: 600px) {
+  .brand-room-pill { display: none; }
+  .salon-window-overlay { padding: 14px 16px; }
+  .salon-window-overlay h1 { font-size: 20px !important; }
+  .salon-pill { font-size: 11px; padding: 3px 9px; }
+
+  /* Splash Collage Scaled Down for Narrow Portrait Phones */
+  .sp-collage-wrap { width: 96vw; height: 76vh; }
+  .sp-postcard { width: 290px; }
+  .sp-env      { width: 155px; right: 1%; bottom: 4%; }
+  .sp-lily     { width: 125px; left: 1%; bottom: 4%; }
+  .sp-apple    { width: 76px; left: 6%; top: 6%; }
+  .sp-bfly     { width: 86px; right: 6%; top: 6%; }
+  .sp-seal     { width: 66px; top: 10%; }
+  .sp-title    { font-size: 28px; letter-spacing: 0.18em; }
+  .sp-sub      { font-size: 12px; margin-bottom: 16px; }
+
+  /* On narrow phones (<600px), render Leather Book left/right pages stacked cleanly so text is large & readable! */
+  .real-book-frame {
+    aspect-ratio: auto !important;
+    background: linear-gradient(160deg, #faf7ee, #efe9d8);
+    border: 2px solid #244a32;
+    border-radius: 16px;
+    padding: 12px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .real-book-frame > img.paper-bg { display: none; }
+  .book-col-left, .book-col-right {
+    position: static; width: 100%; height: auto;
+    border: 1px dashed rgba(36, 81, 55, 0.28);
+    border-radius: 10px; padding: 10px;
+    background: rgba(255, 253, 246, 0.85);
+  }
+
+  /* Postcard on narrow phones: crisp compact typography inside safe zone */
+  .r-postcard .safe-zone { top: 8%; left: 43%; right: 5%; bottom: 7%; }
+  .r-postcard .safe-zone h2 { font-size: 15px !important; }
+  .r-postcard .safe-zone .scroll-y { font-size: 11.5px !important; line-height: 1.65 !important; }
+  #break-seal-btn { width: 74px !important; }
+
+  /* Polaroid caption compact on 2-column phone wall */
+  .polaroid-caption { font-size: 11px; }
+  .polaroid-caption .icon-act-btn { padding: 1px 5px; font-size: 9.5px; }
+
+  /* Mirror inner compact on 375px phones */
+  .mirror-glass-inner h2 { font-size: 15px !important; }
+  .mirror-glass-inner p { font-size: 10.5px !important; margin-bottom: 5px !important; }
+  .pearl-pill-btn { padding: 3px 8px; font-size: 10px; }
+}
