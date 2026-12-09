@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>绿野回廊 · Le Salon Vert · 4K 典藏互动沙龙</title>
+  <meta name="description" content="绿野回廊是阿昼与娅娅的雨中法式植物沙龙，设有十个可切换的房间、雨声、信件与互动手账。" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- Background Desk + Hazy Rain Mist + Native WebGL Rain & Swirling Particles -->
+  <div id="bg-backdrop"></div>
+  <div id="bg-photo"></div>
+  <div id="rain-mist-veil"></div>
+  <canvas id="webgl-rain"></canvas>
+
+  <!-- 5-LAYER DEPTH PARALLAX OPENING CEREMONY (All Real 4K Art) -->
+  <div id="splash-screen">
+    <div class="sp-layer sp-layer-far">
+      <img class="sp-bg-img" src="./assets/scene_window_4k.webp" alt="" />
+    </div>
+    <div class="sp-layer sp-layer-mid" id="sp-parallax-mid">
+      <div class="sp-collage-wrap">
+        <img class="sp-art sp-postcard" src="./assets/green_postcard.webp" alt="" />
+        <img class="sp-art sp-env" src="./assets/envelopes_pair.webp" alt="" />
+        <img class="sp-art sp-lily" src="./assets/white_lily.webp" alt="" />
+      </div>
+    </div>
+    <div class="sp-layer sp-layer-fore" id="sp-parallax-fore">
+      <div class="sp-collage-wrap">
+        <img class="sp-art sp-apple" src="./assets/star_apple.webp" alt="" />
+        <img class="sp-art sp-bfly" src="./assets/crystal_bfly.webp" alt="" />
+        <img class="sp-art sp-seal" src="./assets/wax_seal.webp" alt="" />
+      </div>
+    </div>
+    <div class="sp-hero-content">
+      <div class="sp-fr">Le Salon Vert · Jardins sous la Pluie</div>
+      <h1 class="sp-title">绿野回廊</h1>
+      <p class="sp-sub">阿昼与娅娅的雨中私人沙龙<br/>十间 4K 写实秘境 · 全模块自由增删改与手账编辑</p>
+      <button id="splash-enter-btn" class="ticket-btn" style="padding:11px 32px;font-size:15px;">启封进入 · Entrer</button>
+    </div>
+  </div>
+
+  <!-- 10 Distinct Photorealistic 4K Full-Viewport Transitions -->
+  <div id="page-transition" aria-hidden="true"></div>
+
+  <!-- Strict 100vh Zero-Scroll App Shell -->
+  <div id="app-shell">
+    <header id="top-bar">
+      <div class="brand-group">
+        <span class="brand-title">绿野回廊</span>
+        <span class="brand-french">Le Salon Vert</span>
+        <span id="brand-room-pill" class="brand-room-pill">01 · 私人客厅</span>
+      </div>
+      <div class="top-controls">
+        <button id="btn-edit-mode" class="medallion-btn"><span class="dial-dot"></span><span>自由编辑模式</span></button>
+        <button id="btn-rain" class="medallion-btn"><span class="dial-dot"></span><span>点击听雨</span></button>
+        <button id="btn-theme" class="medallion-btn"><span class="dial-dot"></span><span>白昼细雨</span></button>
+        <button id="btn-splash" class="ticket-ghost">重看开屏</button>
+      </div>
+    </header>
+
+    <!-- Vertically Centered Hanging 10-Apple Pendant Cord -->
+    <nav id="apple-dock" aria-label="空间导航"></nav>
+
+    <!-- Main 100vh Stage -->
+    <main id="stage-wrap"></main>
+
+    <!-- Bottom Trianon Desk-Rim Paper Strip -->
+    <footer id="desk-rim">
+      <span>LE SALON VERT · AZHOU &amp; YAYA</span>
+      <span>蝴蝶展翅处皆可点击 · 支持全模块增删改与自由手账排版</span>
+      <span>4K 写实精修 · 10 间独立切页动效</span>
+    </footer>
+  </div>
+
+  <!-- Studio Edit Mode Bottom Drawer -->
+  <aside id="studio-drawer" aria-label="手账自由编辑工具箱">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span style="font-size:14px;font-weight:600;color:#ebd089;letter-spacing:0.1em;">✦ 自由手账编辑模式</span>
+        <label style="font-size:12.5px;display:flex;align-items:center;gap:8px;">
+          复古字号尺 <input id="studio-font-ruler" type="range" min="0.85" max="1.3" step="0.05" value="1" style="width:120px;" />
+          <span id="studio-font-val" style="color:#ebd089;min-width:42px;">100%</span>
+        </label>
+        <label class="ticket-ghost" style="padding:4px 12px;font-size:12px;background:rgba(255,255,255,0.12);color:#f4f7ec;">
+          + 上传本地贴纸
+          <input id="studio-upload-sticker" type="file" accept="image/*" style="display:none;" />
+        </label>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="studio-reset-room" class="ticket-ghost" style="padding:4px 12px;font-size:12px;background:rgba(255,255,255,0.1);color:#f4f7ec;">清空本页自添贴纸</button>
+        <button id="studio-done-btn" class="ticket-btn" style="padding:5px 16px;font-size:12.5px;">完成编辑并保存</button>
+      </div>
+    </div>
+    <div style="font-size:11.5px;opacity:0.8;">点击下方任意 4K 精修素材即可投放到当前房间，拖拽可移动位置，拖动右下角金点缩放，悬停角标可旋转/置顶/删除：</div>
+    <div id="studio-tray" class="studio-tray"></div>
+  </aside>
+
+  <!-- French Stationery CRUD Modal (Add / Edit across all 10 rooms) -->
+  <div id="crud-modal" role="dialog" aria-modal="true"></div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal"></div>
+
+  <!-- Zero-Lag Sole 4K Crystal Butterfly Cursor -->
+  <div id="bfly-cursor" aria-hidden="true">
+    <img src="./assets/crystal_bfly.webp" alt="" />
+  </div>
+
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/audio.js" defer></script>
+  <script src="./js/webgl-rain.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</body>
+</html>
